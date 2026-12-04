@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DawaSaathi - Medicine Helper</title>
+<meta name="description" content="Find medicines by brand or salt, scan prescriptions, and track refills.">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--font:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--disp:'Bricolage Grotesque','DM Sans',system-ui,sans-serif;--grad:linear-gradient(135deg,#4f46e5,#7c3aed)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#070b1a;--card:#101734;--card2:#18214c;--ink:#eef1ff;--muted:#a1abd8;--line:rgba(148,163,255,.2);--shadow:0 12px 40px rgba(0,0,0,.45);--warnbg:rgba(251,191,36,.12);--warnink:#fde68a;--danger:#fda4af;--a1:rgba(34,211,238,.22);--a2:rgba(139,92,246,.26);--a3:rgba(236,72,153,.16)}
+:root[data-theme=light]{color-scheme:light;--bg:#f2f4ff;--card:#fff;--card2:#eef0ff;--ink:#12172e;--muted:#5d668f;--line:#dfe3f7;--shadow:0 12px 36px rgba(67,56,202,.13);--warnbg:#fff4d6;--warnink:#6b4a00;--danger:#c0262d;--a1:rgba(34,211,238,.20);--a2:rgba(139,92,246,.16);--a3:rgba(236,72,153,.10)}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font:16px/1.55 var(--font);color:var(--ink);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body::before{content:'';position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(40% 35% at 15% 10%,var(--a1),transparent 70%),radial-gradient(38% 34% at 85% 20%,var(--a2),transparent 70%),radial-gradient(40% 36% at 55% 90%,var(--a3),transparent 70%);filter:blur(40px);animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(4%,3%,0) scale(1.08)}}
+.app{max-width:680px;margin:0 auto;padding:0 16px 130px}
+.i{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.brand{display:flex;gap:10px;align-items:center}
+.logo{width:42px;height:42px;border-radius:14px;background:var(--grad);display:grid;place-items:center;color:#fff;box-shadow:0 6px 18px rgba(99,102,241,.45)}
+.brand b{font:800 1.2rem var(--disp);display:block;line-height:1.1}
+.brand small{color:var(--muted);font-size:.78rem}
+.icon-btn{width:42px;height:42px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.hero{position:relative;overflow:hidden;border-radius:28px;padding:26px 20px 22px;color:#fff;background:radial-gradient(circle at 92% 8%,rgba(34,211,238,.5),transparent 45%),radial-gradient(circle at 0 112%,rgba(236,72,153,.45),transparent 50%),linear-gradient(135deg,#4338ca,#7c3aed 60%,#0284c7);box-shadow:var(--shadow)}
+.eyebrow{margin:0 0 6px;font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.92}
+.hero h1{font:800 1.85rem/1.1 var(--disp);letter-spacing:-.02em;margin:0 0 20px;max-width:13ch;position:relative}
+.art{position:absolute;right:-34px;top:-14px;width:140px;opacity:.42;pointer-events:none}
+.search{position:relative}
+.search .i{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#6366f1;pointer-events:none}
+#q{width:100%;padding:16px 18px 16px 48px;border:0;border-radius:18px;font:inherit;font-size:1rem;color:#12172e;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+#q::placeholder{color:#6a7096}
+.sec{font:800 1.05rem var(--disp);margin:26px 2px 12px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{border:1px solid var(--line);border-radius:20px;padding:14px 6px 12px;background:color-mix(in srgb,var(--c) 14%,var(--card));color:var(--ink);font:600 .84rem var(--font);display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.tile:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.tile:active{transform:scale(.97)}
+.tile span{width:44px;height:44px;border-radius:14px;background:var(--c);color:#fff;display:grid;place-items:center;box-shadow:0 8px 18px color-mix(in srgb,var(--c) 45%,transparent)}
+.banner{display:flex;align-items:center;gap:14px;width:100%;margin-top:22px;padding:16px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(135deg,color-mix(in srgb,#7c3aed 24%,var(--card)),color-mix(in srgb,#06b6d4 16%,var(--card)));color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.banner .ico{width:52px;height:52px;border-radius:16px;background:var(--grad);color:#fff;display:grid;place-items:center;flex:none}
+.banner b{display:block;font:800 1rem var(--disp)}
+.banner small{color:var(--muted)}
+.banner>.i{margin-left:auto;color:var(--muted)}
+.aib{font-style:normal;font-size:.66rem;font-weight:800;letter-spacing:.08em;padding:2px 8px;border-radius:999px;background:linear-gradient(135deg,#22d3ee,#c084fc);color:#04121f;vertical-align:middle}
+.head h2{font:800 1.5rem var(--disp);margin:6px 0 4px;letter-spacing:-.01em}
+.sm,.head p{color:var(--muted);margin:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-top:14px;box-shadow:var(--shadow);animation:up .3s ease both}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}
+.salt{display:flex;align-items:center;gap:12px;margin:0;font:800 1.15rem/1.2 var(--disp)}
+.salt::before{content:'';flex:none;width:40px;height:40px;border-radius:13px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='8' width='19' height='8' rx='4' transform='rotate(-45 12 12)'/%3E%3Cpath d='M9 9l6 6'/%3E%3C/svg%3E") center/58% no-repeat,var(--grad)}
+.tag{margin-left:auto;font:700 .66rem var(--font);text-transform:uppercase;letter-spacing:.06em;padding:4px 10px;border-radius:999px;background:rgba(251,113,133,.16);color:var(--danger);border:1px solid rgba(251,113,133,.4)}
+.warn{color:var(--muted);font-size:.92rem;margin:6px 0 0}
+.panel>p{margin:10px 0 0}
+.brands{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.brands span{padding:6px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-weight:500;font-size:.92rem}
+.brands span.hit{background:var(--grad);color:#fff;border-color:transparent}
+.panel>p.warn:last-child{background:var(--warnbg);color:var(--warnink);padding:11px 14px;border-radius:14px;margin-top:12px}
+.empty{text-align:center;color:var(--muted);padding:30px 12px}
+.empty::before{content:'';display:block;width:64px;height:64px;margin:0 auto 12px;border-radius:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") center/50% no-repeat,var(--grad)}
+.primary{display:block;width:100%;margin-top:14px;padding:15px 18px;border:0;border-radius:16px;background:var(--grad);color:#fff;font:700 1rem var(--font);cursor:pointer;text-align:center;text-decoration:none;box-shadow:0 10px 24px rgba(99,102,241,.4);transition:transform .15s}
+.primary:active{transform:scale(.98)}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:14px 16px;font:inherit;color:var(--ink);background:var(--card2);border:1.5px solid var(--line);border-radius:14px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#818cf8;box-shadow:0 0 0 4px rgba(129,140,248,.25)}
+#q:focus{box-shadow:0 0 0 4px rgba(255,255,255,.35),0 10px 30px rgba(0,0,0,.28)}
+button:focus-visible,a:focus-visible,.drop:focus-within{outline:3px solid #818cf8;outline-offset:2px}
+.drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:26px 14px;margin:14px 0 0;border:2px dashed color-mix(in srgb,#818cf8 70%,transparent);border-radius:20px;background:color-mix(in srgb,#6366f1 9%,var(--card));cursor:pointer;text-align:center;font-weight:600}
+.drop .i{width:34px;height:34px;color:#818cf8}
+.drop span{color:var(--muted);font-weight:400;font-size:.88rem}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#imgprev{display:block;max-width:100%;max-height:260px;margin:14px auto 0;border-radius:16px;border:1px solid var(--line);object-fit:contain}
+#imgprev.scan{outline:2px solid #22d3ee;box-shadow:0 0 28px rgba(34,211,238,.6);animation:scan 1.1s ease-in-out infinite alternate}
+@keyframes scan{from{filter:brightness(.85)}to{filter:brightness(1.2)}}
+details.tool{padding:0;overflow:hidden}
+details.tool summary{cursor:pointer;list-style:none;padding:16px 18px;font-weight:700;display:flex;align-items:center;gap:10px}
+details.tool summary::-webkit-details-marker{display:none}
+details.tool summary::after{content:'+';margin-left:auto;font-size:1.5rem;line-height:1;color:#818cf8}
+details.tool[open] summary::after{content:'\2212'}
+details.tool>*:not(summary){margin:0 18px 18px}
+.row{display:flex;align-items:center;gap:12px}
+.meter{height:7px;border-radius:99px;background:var(--card2);margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22d3ee,#818cf8)}
+.due{color:var(--danger);font-weight:700}
+.del{border:1px solid var(--line);background:none;color:var(--danger);font:inherit;border-radius:12px;padding:8px 12px;cursor:pointer}
+.map{display:block;width:100%;height:auto;border-radius:16px}
+.ttl{font:800 1.1rem var(--disp);margin:0 0 4px}
+.sos{border-color:rgba(251,113,133,.5);background:color-mix(in srgb,#f43f5e 11%,var(--card))}
+.note{font-size:.84rem;color:var(--muted);margin:28px 4px 0;text-align:center}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:600px;margin:0 auto;display:flex;gap:4px;padding:6px;border-radius:26px;background:color-mix(in srgb,var(--card) 84%,transparent);backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:var(--shadow);z-index:5}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--muted);font:600 .74rem var(--font);padding:9px 4px;border-radius:20px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--grad);color:#fff;box-shadow:0 8px 20px rgba(99,102,241,.4)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){body::before,#imgprev.scan,.panel{animation:none}.tile,.primary{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol><symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="i-pill" viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9 9l6 6"/></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15"/><path d="M5 19c3-5 6-8 10-10"/></symbol><symbol id="i-therm" viewBox="0 0 24 24"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></symbol><symbol id="i-virus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol><symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></symbol><symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol></defs></svg>
+<div class="app">
+<header class="bar">
+  <div class="brand"><span class="logo"><svg class="i" style="stroke-width:2.4"><use href="#i-pill"/></svg></span><div><b>DawaSaathi</b><small>Your medicine helper</small></div></div>
+  <button class="icon-btn" id="theme" aria-label="Switch light or dark theme"><svg class="i"><use href="#i-theme"/></svg></button>
+</header>
+
+<section id="tab-find">
+  <div class="hero">
+    <svg class="art" viewBox="0 0 160 160" aria-hidden="true"><g transform="rotate(-35 80 80)"><rect x="40" y="62" width="90" height="38" rx="19" fill="#fff" fill-opacity=".92"/><rect x="40" y="62" width="45" height="38" rx="19" fill="#22d3ee"/></g><g transform="rotate(20 110 40)"><rect x="82" y="28" width="56" height="24" rx="12" fill="#fff" fill-opacity=".75"/><rect x="82" y="28" width="28" height="24" rx="12" fill="#f0abfc"/></g><path d="M40 30v22M29 41h22" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-opacity=".8"/><circle cx="120" cy="120" r="6" fill="#fff" fill-opacity=".6"/><circle cx="26" cy="112" r="4" fill="#fff" fill-opacity=".5"/></svg>
+    <p class="eyebrow">Namaste</p>
+    <h1>Find any medicine in seconds</h1>
+    <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search brand, salt or use" autocomplete="off" aria-label="Search medicines"></div>
+  </div>
+  <h2 class="sec">Browse by need</h2>
+  <div class="tiles" id="chips"></div>
+  <div id="results"></div>
+  <button class="banner" data-go="scan"><span class="ico"><svg class="i"><use href="#i-scan"/></svg></span><span><b>Have a prescription or lab report? <em class="aib">AI</em></b><small>Take a photo and get it explained in simple words</small></span><svg class="i"><use href="#i-go"/></svg></button>
+  <details class="panel tool"><summary>Search every medicine (load a CSV)</summary><p class="warn" id="dsstat">Using the small built-in sample. Load a medicine CSV file to search all medicines.</p><input type="file" id="dsfile" accept=".csv"></details>
+</section>
+
+<section id="tab-scan" hidden>
+  <div class="head"><h2>Scan a prescription or report <em class="aib">AI</em></h2><p>Claude reads your photo and explains it in simple words. It never picks medicines for you.</p></div>
+  <div class="panel">
+    <p class="warn" id="imgstat">Choose a photo of a prescription or medical report. It is sent to Claude to be read, only after you give permission. Crop out your name and ID first if you can.</p>
+    <label class="drop" for="imgfile"><svg class="i"><use href="#i-scan"/></svg><b>Tap to choose a photo</b><span>JPG or PNG</span></label>
+    <input type="file" id="imgfile" class="sr" accept="image/*">
+    <img id="imgprev" alt="Your photo" hidden>
+    <label for="imgtxt">Medicines found (fix any mistakes)</label>
+    <textarea id="imgtxt" rows="4" placeholder="Medicine names from your photo appear here. You can also type them."></textarea>
+    <button class="primary" id="imgfind">Find these medicines</button>
+  </div>
+  <div id="rep"></div>
+  <div id="sres"></div>
+</section>
+
+<section id="tab-refill" hidden>
+  <div class="head"><h2>Never miss a refill</h2><p>Add the medicines you buy regularly and see when they run out.</p></div>
+  <div class="panel">
+    <label for="rname" style="margin-top:0">Medicine name</label>
+    <input id="rname" placeholder="e.g. Glycomet 500">
+    <label for="rlast">Last bought on</label>
+    <input id="rlast" type="date">
+    <label for="rdays">Lasts for (days)</label>
+    <input id="rdays" type="number" min="1" value="30">
+    <button class="primary" id="radd">Add refill reminder</button>
+  </div>
+  <div id="rlist"></div>
+</section>
+
+<section id="tab-near" hidden>
+  <div class="head"><h2>Pharmacies near you</h2><p>Find a pharmacy and call ahead to check stock.</p></div>
+  <div class="panel">
+    <svg class="map" viewBox="0 0 320 150" aria-hidden="true"><rect width="320" height="150" fill="#232d6b"/><g stroke="#fff" stroke-opacity=".22" stroke-width="10" stroke-linecap="round"><path d="M-10 110L120 60 220 90 330 30"/><path d="M60 -10L90 160"/><path d="M200 -10L240 160"/></g><g stroke="#fff" stroke-opacity=".12" stroke-width="3"><path d="M0 40H320M0 130H320M150 0V150"/></g><circle cx="160" cy="70" r="26" fill="#22d3ee" fill-opacity=".25"/><path d="M160 98s16-14 16-28a16 16 0 1 0-32 0c0 14 16 28 16 28z" fill="#6366f1"/><circle cx="160" cy="70" r="6" fill="#fff"/></svg>
+    <a class="primary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/pharmacy+near+me">Open pharmacies on map</a>
+  </div>
+  <div class="panel sos"><p class="ttl">Medical emergency?</p><p class="sm">Call 112 in India or go to the nearest hospital. Do not wait for an app.</p></div>
+</section>
+
+<p class="note">Information only. Sample data for a prototype, not a substitute for advice from your doctor or pharmacist. Never change or stop a prescribed medicine without asking them. This app does not sell medicines.</p>
+</div>
+
+<nav role="tablist" aria-label="Sections">
+  <button role="tab" aria-selected="true" data-tab="find"><svg class="i"><use href="#i-search"/></svg>Find</button>
+  <button role="tab" aria-selected="false" data-tab="scan"><svg class="i"><use href="#i-scan"/></svg>Scan</button>
+  <button role="tab" aria-selected="false" data-tab="refill"><svg class="i"><use href="#i-clock"/></svg>Refills</button>
+  <button role="tab" aria-selected="false" data-tab="near"><svg class="i"><use href="#i-pin"/></svg>Nearby</button>
+</nav>
+<script>
+// Sample prototype data. Brand names are real Indian brands; verify before real use.
+var MEDS=[
+{salt:"Paracetamol",rx:false,brands:["Dolo 650","Crocin","Calpol","Pacimol"],uses:"Fever and mild to moderate pain.",care:"Do not exceed the daily limit on the label. Be careful with liver disease or alcohol use, and check other medicines for hidden paracetamol."},
+{salt:"Cetirizine",rx:false,brands:["Okacet","Cetzine","Alerid"],uses:"Allergy symptoms such as sneezing, runny nose and itchy skin.",care:"Can cause drowsiness. Take care when driving."},
+{salt:"Pantoprazole",rx:true,brands:["Pan 40","Pantocid","Pantop"],uses:"Acidity, heartburn and stomach ulcers.",care:"Usually taken before food. Long-term use should be reviewed by a doctor."},
+{salt:"Omeprazole",rx:false,brands:["Omez","Ocid","Prilosec"],uses:"Acid reflux and gastric ulcers.",care:"Take as directed, usually before a meal. Ask a doctor if symptoms last more than two weeks."},
+{salt:"Metformin",rx:true,brands:["Glycomet","Obimet","Gluconorm"],uses:"Controlling blood sugar in type 2 diabetes.",care:"Take with food to reduce stomach upset. Do not stop without medical advice. Tell your doctor about kidney problems."},
+{salt:"Amlodipine",rx:true,brands:["Amlong","Amlokind","Norvasc"],uses:"High blood pressure and some types of chest pain.",care:"May cause ankle swelling or dizziness. Do not stop suddenly. Check your BP regularly."},
+{salt:"Atorvastatin",rx:true,brands:["Atorva","Lipvas","Storvas"],uses:"Lowering cholesterol and heart risk.",care:"Report unexplained muscle pain. Avoid large amounts of grapefruit juice."},
+{salt:"Levothyroxine",rx:true,brands:["Thyronorm","Eltroxin","Thyrox"],uses:"Underactive thyroid (hypothyroidism).",care:"Usually taken on an empty stomach. Keep the same brand where possible and get thyroid tests as advised."},
+{salt:"Azithromycin",rx:true,brands:["Azithral","Azee","Zithromax"],uses:"Certain bacterial infections, only when prescribed.",care:"Complete the course your doctor gave. Antibiotics do not work on colds or flu."},
+{salt:"Ibuprofen",rx:false,brands:["Brufen","Ibugesic","Advil"],uses:"Pain, inflammation and fever.",care:"Take with food. Avoid with stomach ulcers or kidney problems unless your doctor agrees."},
+{salt:"Telmisartan",rx:true,brands:["Telma","Telsartan","Micardis"],uses:"High blood pressure.",care:"Do not use in pregnancy. Ask your doctor about potassium and kidney tests."},
+{salt:"Montelukast",rx:true,brands:["Montair","Montek","Singulair"],uses:"Asthma control and allergic rhinitis.",care:"Report mood or sleep changes to your doctor. It is not for sudden asthma attacks."},
+{salt:"Metronidazole",rx:true,brands:["Metrogyl","Flagyl","Aristogyl"],uses:"Certain bacterial and parasitic infections, such as amoebiasis, giardiasis and some dental or gut infections, only when prescribed.",care:"Avoid alcohol during treatment and for a couple of days after. May cause a metallic taste or nausea. Some brand names also cover gels or combination products, so check the salt printed on your pack."}
+];
+// Broader built-in list: salt, prescription flag, brands, uses, cautions
+[
+['Vitamin A (Retinol)',1,'Arovit|Aquasol A','Vitamin A deficiency, night blindness, and eye and skin health.','Do not exceed the advised dose. Too much vitamin A is harmful, and high doses should be avoided in pregnancy.'],
+['Vitamin E (Tocopherol)',0,'Evion','Vitamin E supplement for deficiency and antioxidant support.','Avoid high doses for long periods without advice. It may increase bleeding risk with blood thinners.'],
+['Vitamin C (Ascorbic acid)',0,'Limcee|Celin','Vitamin C supplement for deficiency and general immunity support.','Very high doses can upset the stomach and may contribute to kidney stones in some people.'],
+['Vitamin D3 (Cholecalciferol)',0,'Calcirol|D-Rise|Uprise-D3','Vitamin D deficiency and bone health.','High-dose weekly sachets are usually prescribed. Too much can raise blood calcium.'],
+['Vitamin B12 (Methylcobalamin)',0,'Methycobal','B12 deficiency, nerve health and some types of neuropathy.','Get B12 levels checked. Long-term deficiency needs a doctor to find the cause.'],
+['Vitamin B-complex',0,'Neurobion|Becosules','B vitamin deficiency and nerve and general health support.','Can turn urine bright yellow, which is harmless. Do not exceed the label dose.'],
+['Folic acid (Vitamin B9)',0,'Folvite','Folate deficiency, some anaemias, and before and during pregnancy as advised.','Ask a doctor for the right dose in pregnancy. It can hide a B12 deficiency.'],
+['Iron supplements (ferrous salts)',0,'Orofer-XT|Dexorange|Autrin','Iron deficiency anaemia.','May cause dark stools, nausea or constipation. Keep away from children, because iron overdose is dangerous.'],
+['Calcium with Vitamin D3',0,'Shelcal|Calcimax','Bone health and calcium deficiency.','It can reduce absorption of some medicines, so ask your pharmacist about timing.'],
+['Multivitamin and minerals',0,'Zincovit|Supradyn|Revital H','General vitamin and mineral supplement.','Does not replace a balanced diet. Avoid taking several multivitamins together.'],
+['Omega-3 fatty acids (fish oil)',0,'Maxepa','Supports heart health and lowers high triglycerides.','May increase bleeding risk with blood thinners. Check with your doctor.'],
+['ORS (oral rehydration salts)',0,'Electral','Replacing fluids and salts lost in diarrhoea and vomiting.','Mix exactly as directed with clean water. Seek medical help quickly for infants, blood in stool or severe dehydration.'],
+['Diclofenac',1,'Voveran|Voltaren|Dynapar','Pain and inflammation, such as joint, back and dental pain.','Take after food. Avoid with stomach ulcers, kidney or heart problems unless your doctor agrees.'],
+['Aceclofenac',1,'Zerodol|Hifenac','Pain and inflammation in arthritis and muscle pain.','Take after food. Avoid long use without medical advice.'],
+['Naproxen',1,'Naprosyn|Xenobid','Pain, inflammation and period pain.','Take with food. Avoid with stomach ulcers or kidney problems.'],
+['Aspirin (low dose)',1,'Ecosprin|Disprin','Low dose lowers heart attack and stroke risk. Higher doses are used for pain and fever.','Do not start low-dose aspirin on your own. Not for children with fever. May cause stomach bleeding.'],
+['Ibuprofen + Paracetamol',0,'Combiflam','Pain and fever, including headache and toothache.','Take after food. Do not combine with other paracetamol or NSAID medicines.'],
+['Thiocolchicoside',1,'Myoril|Muscoril','Muscle spasm and stiffness.','May cause drowsiness. Avoid in pregnancy and breastfeeding.'],
+['Amoxicillin',1,'Mox|Novamox|Amoxil','Certain bacterial infections, only when prescribed.','Finish the prescribed course. Tell your doctor about any penicillin allergy.'],
+['Amoxicillin + Clavulanic acid',1,'Augmentin|Clavam|Moxikind-CV','Bacterial infections that need a stronger antibiotic, only when prescribed.','Take with food to reduce stomach upset. Tell your doctor about any penicillin allergy.'],
+['Cefixime',1,'Taxim-O|Zifi','Certain bacterial infections such as throat, ear and urinary infections.','Complete the course. Tell your doctor about any antibiotic allergy.'],
+['Cefuroxime',1,'Ceftum|Zinacef','Bacterial infections of the chest, throat, ear and urinary tract.','Take with food. Tell your doctor about any penicillin or cephalosporin allergy.'],
+['Ciprofloxacin',1,'Ciplox|Cifran','Certain bacterial infections, such as urinary and stomach infections.','Report tendon pain at once. Avoid taking with dairy or antacids at the same time.'],
+['Levofloxacin',1,'Levoflox|Tavanic','Certain bacterial infections, such as chest and urinary infections.','Report tendon pain or mood changes at once. May cause dizziness.'],
+['Doxycycline',1,'Vibramycin|Doxt-SL','Certain bacterial infections, acne and some other infections.','Take with water and stay upright. Can cause sun sensitivity. Not for pregnancy or young children.'],
+['Rabeprazole',1,'Razo|Rablet','Acidity, heartburn and stomach ulcers.','Usually taken before food. Long use should be reviewed by a doctor.'],
+['Esomeprazole',1,'Nexpro|Sompraz','Acid reflux and ulcers.','Usually taken before a meal. Long use should be reviewed by a doctor.'],
+['Antacids (aluminium and magnesium hydroxide)',0,'Digene|Gelusil','Quick relief of acidity and indigestion.','Not for long use. See a doctor if symptoms persist or you have chest pain. May affect other medicines taken at the same time.'],
+['Ondansetron',1,'Emeset|Ondem','Nausea and vomiting.','May cause constipation or headache. Tell your doctor about heart rhythm problems.'],
+['Domperidone',1,'Domstal|Motilium','Nausea, vomiting and bloating.','Use the lowest dose for the shortest time. Tell your doctor about heart problems.'],
+['Loperamide',0,'Eldoper|Imodium','Short-term diarrhoea in adults.','Not for children, or if there is blood in the stool or high fever. Replace lost fluids.'],
+['Lactulose',0,'Duphalac','Constipation.','May cause gas or loose stools. Drink enough water.'],
+['Probiotics (live beneficial bacteria or yeast)',0,'Sporlac|Econorm|Vizylac','Supports gut health during and after diarrhoea or antibiotics.','Ask a doctor before use if you have a weak immune system.'],
+['Levocetirizine',0,'Levocet|Xyzal|Teczine','Allergy symptoms such as sneezing and itching.','May cause drowsiness. Avoid alcohol.'],
+['Fexofenadine',0,'Allegra|Fexova','Allergic rhinitis and hives, with less drowsiness.','Avoid taking with fruit juice. Follow the label dose.'],
+['Chlorpheniramine',0,'Piriton','Allergy and cold symptoms.','Causes drowsiness. Avoid driving.'],
+['Salbutamol',1,'Asthalin|Ventolin','Quick relief of wheezing and asthma symptoms.','May cause tremor or fast heartbeat. Seek urgent help if relief does not last.'],
+['Ambroxol',0,'Ambrodil|Mucosolvan','Loosens mucus in cough with phlegm.','Drink water. See a doctor if the cough lasts over a week.'],
+['Glimepiride',1,'Amaryl|Glimy|Zoryl','Controlling blood sugar in type 2 diabetes.','Can cause low blood sugar. Do not skip meals. Know the signs of low sugar.'],
+['Gliclazide',1,'Diamicron|Reclide','Controlling blood sugar in type 2 diabetes.','Can cause low blood sugar. Do not skip meals.'],
+['Sitagliptin',1,'Januvia|Istavel','Type 2 diabetes.','Report severe stomach pain, which can be a sign of pancreatitis.'],
+['Vildagliptin',1,'Galvus|Zomelis','Type 2 diabetes.','Liver tests may be needed. Report persistent stomach pain.'],
+['Dapagliflozin',1,'Forxiga|Oxra','Type 2 diabetes, heart failure and some kidney disease.','Can cause genital infections and dehydration. Stay hydrated and ask your doctor what to do on sick days.'],
+['Pioglitazone',1,'Pioz|Pionorm','Type 2 diabetes.','Can cause fluid retention. Not for people with heart failure.'],
+['Metoprolol',1,'Metolar|Betaloc','High blood pressure, angina and heart rate control.','Do not stop suddenly. May cause tiredness or a slow pulse.'],
+['Atenolol',1,'Aten|Tenormin','High blood pressure and angina.','Do not stop suddenly. Tell your doctor if you have asthma.'],
+['Losartan',1,'Losar|Repace|Cozaar','High blood pressure and kidney protection in diabetes.','Not for pregnancy. Ask about kidney and potassium tests.'],
+['Ramipril',1,'Cardace|Ramistar','High blood pressure and heart protection.','May cause a dry cough. Not for pregnancy.'],
+['Clopidogrel',1,'Plavix|Clopitab|Deplatt','Prevents clots after a heart attack, stroke or stent.','Do not stop without your cardiologist. Raises bleeding risk.'],
+['Rosuvastatin',1,'Rosuvas|Rozavel|Crestor','Lowering cholesterol and heart risk.','Report unexplained muscle pain or weakness.'],
+['Furosemide',1,'Lasix','Removes extra fluid in heart, kidney or liver conditions.','Can cause dehydration and low potassium. Follow your doctor advice on fluids.'],
+['Clotrimazole (topical)',0,'Candid','Fungal skin infections such as ringworm and foot fungus.','Apply to clean dry skin and finish the full course. See a doctor if there is no improvement.'],
+['Fluconazole',1,'Forcan|Zocon','Fungal infections such as candidiasis.','Tell your doctor about liver problems and other medicines. Avoid in pregnancy unless advised.'],
+['Terbinafine',1,'Terbicip|Lamisil','Fungal infections of skin and nails.','Liver tests may be needed for long courses.'],
+['Mupirocin (topical)',1,'T-Bact|Bactroban','Skin infections such as impetigo and infected wounds.','For skin use only. Do not use for long periods.'],
+['Betamethasone (topical steroid)',1,'Betnovate','Eczema, dermatitis and skin inflammation.','Do not use on the face or for long without advice. Can thin the skin.'],
+['Albendazole',1,'Zentel|Bandy','Intestinal worm infections.','Take with food as directed. Not advised in early pregnancy.'],
+['Ivermectin',1,'Iverheal|Stromectol','Certain parasitic infections, including scabies and worms, when prescribed.','Use the dose your doctor gives, based on weight.'],
+['Tinidazole',1,'Tiniba|Fasigyn','Certain parasitic and anaerobic bacterial infections.','Avoid alcohol during treatment and for a couple of days after.'],
+['Prednisolone',1,'Wysolone|Omnacortil','Reduces inflammation in allergies, asthma flares and autoimmune conditions.','Do not stop suddenly after long use. Can raise blood sugar and blood pressure.'],
+['Allopurinol',1,'Zyloric','Prevents gout attacks.','Report any skin rash at once. Drink plenty of fluids.'],
+['Febuxostat',1,'Febugood|Uloric','Prevents gout attacks.','May trigger flares when starting. Tell your doctor about heart disease.'],
+['Tamsulosin',1,'Urimax|Veltam','Difficulty passing urine due to an enlarged prostate.','May cause dizziness when standing up.']
+].forEach(function(r){MEDS.push({salt:r[0],rx:!!r[1],brands:r[2].split('|'),uses:r[3],care:r[4]})});
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+
+// Tabs
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){
+  document.querySelectorAll("nav button").forEach(function(x){x.setAttribute("aria-selected",x===b)});
+  ["find","scan","refill","near"].forEach(function(t){$("tab-"+t).hidden=(t!==b.dataset.tab)});
+  if(b.dataset.tab==="refill")drawRefills();window.scrollTo(0,0);
+}});
+
+// Find
+function search(){
+  var q=$("q").value.trim().toLowerCase(),out=$("results");
+  if(DS&&q){return dsSearch(q,out)}
+  if(!q){out.innerHTML='<p class="empty">Type a brand or salt name, or tap one above.</p>';return}
+  var hits=MEDS.filter(function(m){return m.salt.toLowerCase().indexOf(q)>-1||m.uses.toLowerCase().indexOf(q)>-1||m.brands.some(function(b){return b.toLowerCase().indexOf(q)>-1})});
+  if(!hits.length){out.innerHTML='<p class="empty">No match in the sample list yet. Try the salt name printed on the strip, or ask your pharmacist.</p>';return}
+  out.innerHTML=hits.map(function(m){
+    var br=m.brands.map(function(b){return '<span'+(b.toLowerCase().indexOf(q)>-1?' class="hit"':'')+'>'+esc(b)+'</span>'}).join("");
+    return '<div class="panel"><p class="salt">'+esc(m.salt)+(m.rx?'<span class="tag">Prescription</span>':'')+'</p>'+
+      '<p class="warn">Same salt, different brands. Ask your pharmacist which is right for you.</p><div class="brands">'+br+'</div>'+
+      '<p><b>Used for:</b> '+esc(m.uses)+'</p><p class="warn"><b>Take care:</b> '+esc(m.care)+'</p></div>';
+  }).join("");
+}
+var CATS=[["Vitamins","vitamin","i-leaf","#22c55e"],["Fever and pain","fever","i-therm","#f97316"],["Acidity","acidity","i-flame","#ef4444"],["Infection","infection","i-virus","#a855f7"],["Diabetes","diabetes","i-drop","#3b82f6"],["Heart and BP","blood pressure","i-heart","#ec4899"]];
+$("chips").innerHTML=CATS.map(function(c){return '<button class="tile" style="--c:'+c[3]+'" data-q="'+c[1]+'"><span><svg class="i"><use href="#'+c[2]+'"/></svg></span>'+c[0]+'</button>'}).join("");
+$("chips").onclick=function(e){var t=e.target.closest(".tile");if(t){$("q").value=t.dataset.q;search();$("results").scrollIntoView({behavior:"smooth",block:"start"})}};
+$("q").oninput=search;search();
+
+// Refills (browser storage with fallback to memory)
+var mem=[];
+function load(){try{return JSON.parse(localStorage.getItem("ds_refills")||"[]")}catch(e){return mem}}
+function save(a){mem=a;try{localStorage.setItem("ds_refills",JSON.stringify(a))}catch(e){}}
+$("rlast").valueAsDate=new Date();
+function drawRefills(){
+  var a=load(),box=$("rlist");
+  if(!a.length){box.innerHTML='<p class="empty">No reminders yet. Add a medicine you buy every month.</p>';return}
+  box.innerHTML=a.map(function(r,i){
+    var due=new Date(r.last);due.setDate(due.getDate()+Number(r.days));
+    var left=Math.ceil((due-new Date())/86400000);
+    var msg=left<0?'<span class="due">Overdue by '+(-left)+' day(s)</span>':left===0?'<span class="due">Refill today</span>':left+' day(s) left';
+    return '<div class="panel row"><div style="flex:1"><b>'+esc(r.name)+'</b><br><span class="warn">'+msg+' · due '+due.toLocaleDateString()+'</span><div class="meter"><i style="width:'+Math.max(4,Math.min(100,Math.round(left/Number(r.days)*100)))+'%"></i></div></div><button class="del" data-i="'+i+'">Delete</button></div>';
+  }).join("");
+}
+$("radd").onclick=function(){
+  var n=$("rname").value.trim();if(!n){$("rname").focus();return}
+  var a=load();a.push({name:n,last:$("rlast").value,days:$("rdays").value||30});save(a);
+  $("rname").value="";drawRefills();
+};
+$("rlist").onclick=function(e){var i=e.target.dataset.i;if(i!==undefined){var a=load();a.splice(i,1);save(a);drawRefills()}};
+
+// Full dataset loader (CSV chosen by the user; stays in this browser tab)
+// Photo reader: text is read on this device with Tesseract.js, loaded on demand
+function loadScript(u){return new Promise(function(ok,no){if(window.Tesseract)return ok();var s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=function(){no(new Error('load'))};document.head.appendChild(s)})}
+function card(m){return '<div class="panel"><p class="salt">'+esc(m.salt)+(m.rx?'<span class="tag">Prescription</span>':'')+'</p><div class="brands">'+m.brands.map(function(b){return '<span>'+esc(b)+'</span>'}).join("")+'</div><p><b>Used for:</b> '+esc(m.uses)+'</p><p class="warn"><b>Take care:</b> '+esc(m.care)+'</p></div>'}
+function dsCard(m){var same=(DS.by[m.c.toLowerCase()]||[]).filter(function(x){return x.n!==m.n}).slice(0,5);return '<div class="panel"><p class="salt">'+esc(m.n)+'</p><p class="warn">'+esc(m.c||"Composition not listed")+(m.p?' \u00b7 \u20b9'+esc(m.p):'')+'</p>'+(same.length?'<div class="brands">'+same.map(function(x){return '<span>'+esc(x.n)+'</span>'}).join("")+'</div>':'')+'</div>'}
+function imgFind(){var t=$("imgtxt").value.toLowerCase(),out=$("sres");
+ if(!t.trim()){out.innerHTML='<p class="empty">Scan a photo or type medicine names first.</p>';return}
+ var hits=MEDS.filter(function(m){return t.indexOf(m.salt.toLowerCase().split(" (")[0])>-1||m.brands.some(function(b){return t.indexOf(b.toLowerCase())>-1})});
+ var html=hits.map(card).join("");
+ if(DS){var seen={},stop=/^(tablet|tablets|capsule|syrup|after|before|daily|twice|night|morning|doctor|patient|dosage|breakfast|dinner|lunch|weeks|ointment|cream)$/,words=(t.match(/[a-z0-9]{5,}/g)||[]).filter(function(w){return !stop.test(w)&&!seen[w]&&(seen[w]=1)}).slice(0,40),L=DS.list,found=[],names={};
+  words.forEach(function(w){var c=0;for(var i=0;i<L.length&&c<2;i++){if(L[i].l.indexOf(w)===0&&!names[L[i].n]){names[L[i].n]=1;found.push(L[i]);c++}}});
+  html+=found.map(dsCard).join("")}
+ out.innerHTML=(html||'<p class="empty">No medicines recognised yet. Fix the text above or search by name.</p>')+'<p class="warn">Matches from a photo can be wrong. Always check against the original prescription with your pharmacist.</p>';out.scrollIntoView({behavior:"smooth"})}
+$("imgfind").onclick=imgFind;
+function showRep(d){var h='';
+ if(d.summary)h+='<p>'+esc(d.summary)+'</p>';
+ if(d.findings&&d.findings.length){h+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.92rem"><tr><th align="left">Test</th><th align="left">Result</th><th align="left">Range</th><th align="left">Status</th></tr>'+d.findings.map(function(x){var bad=x.status==='low'||x.status==='high';return '<tr style="border-top:1px solid var(--line)"><td>'+esc(x.test||'')+'</td><td>'+esc(x.value||'')+'</td><td>'+esc(x.range||'')+'</td><td'+(bad?' class="due"':'')+'>'+esc(x.status||'')+'</td></tr><tr><td colspan="4" class="warn">'+esc(x.meaning||'')+'</td></tr>'}).join('')+'</table></div>'}
+ if(d.ask_doctor&&d.ask_doctor.length)h+='<p><b>Questions to ask your doctor:</b></p><ul>'+d.ask_doctor.map(function(q){return '<li>'+esc(q)+'</li>'}).join('')+'</ul>';
+ $("rep").innerHTML=h?'<div class="panel">'+h+'<p class="warn">This is a plain-language explanation, not a diagnosis. Only your doctor can say what the results mean for you and which treatment you need.</p></div>':''}
+async function claudeRead(f){
+ if(!window.claude||!claude.use)return false;
+ var s=null;try{s=await claude.use("sample")}catch(e){}
+ if(!s)return false;
+ var lim=null;try{lim=await s.limits()}catch(e){}
+ if(!lim||!lim.images)return false;
+ $("imgstat").textContent="Claude is reading your photo... this can take up to a minute.";$("imgprev").classList.add("scan");
+ try{
+  var d=await s.json("You are helping a patient understand a photo of a medical document (a prescription or a lab report). Read it carefully. Reply with ONLY a JSON object with these keys: type (prescription, lab_report or other), medicines (array of medicine names exactly as written on the document, empty if none), findings (array of objects with test, value, range, status as low, normal, high or unknown, and meaning in one plain sentence; empty if not a lab report), summary (two or three simple sentences on what the document is), ask_doctor (up to four useful questions to ask the doctor). Rules: never recommend, suggest or add any medicine, dose, supplement or treatment that is not written on the document. Do not diagnose. Use simple words. If the image is unreadable or not a medical document, set type to other and say so in summary.",{images:[f],modelTier:"default"});
+  $("imgprev").classList.remove("scan");$("imgtxt").value=(d.medicines||[]).join('\n');
+  showRep(d);
+  $("imgstat").textContent=(d.medicines&&d.medicines.length)?"Done. Medicines found on the document are matched below. Check them against the paper.":"Done. No medicines were listed on this document.";
+  if(d.medicines&&d.medicines.length)imgFind();else $("sres").innerHTML="";
+  return true;
+ }catch(e){
+  $("imgprev").classList.remove("scan");var c=e&&e.code;
+  if(c==='not_granted'||c==='sampling_disabled'){$("imgstat").textContent="Permission to read the photo with Claude was not given. You can type the medicine names below instead.";return true}
+  if(c==='rate_limited'){$("imgstat").textContent="Too many requests right now. Please try again in a little while.";return true}
+  if(c==='image_rejected'){$("imgstat").textContent="This photo could not be used. Try a clearer JPG or PNG.";return true}
+  $("imgstat").textContent="Claude could not read this photo. Trying the on-device reader.";return false}
+}
+$("imgfile").onchange=function(){var f=this.files[0];if(!f)return;
+ var p=$("imgprev");p.src=URL.createObjectURL(f);p.hidden=false;$("rep").innerHTML="";
+ claudeRead(f).then(function(done){if(!done)ocrFallback(f)})};
+function ocrFallback(f){
+ var p=$("imgprev");p.src=URL.createObjectURL(f);p.hidden=false;
+ $("imgstat").textContent="Loading the text reader...";
+ loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js").then(function(){
+  $("imgstat").textContent="Reading the photo... this can take up to a minute.";
+  return Tesseract.createWorker("eng").then(function(w){return w.recognize(f).then(function(r){return w.terminate().then(function(){return r.data.text})})})
+ }).then(function(t){$("imgtxt").value=t.replace(/[ \t]+/g," ").trim();$("imgstat").textContent="Done. Check the text below, fix any mistakes, then tap Find.";imgFind()})
+ .catch(function(){$("imgstat").textContent="Automatic reading is not available here. It needs internet access to its text-reader files, which this preview may block. You can still type the names you see in the photo below, or run the app from localhost or GitHub Pages."})};
+var DS=null;
+function parseCSV(t){var rows=[],r=[],f="",q=false,i=0,c;
+ for(;i<t.length;i++){c=t[i];
+  if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c=='"')q=true;
+  else if(c==','){r.push(f);f=""}
+  else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f="";if(r.length>1||r[0]!=="")rows.push(r);r=[]}
+  else f+=c}
+ if(f!==""||r.length){r.push(f);rows.push(r)}
+ return rows}
+function pick(h,names){for(var i=0;i<names.length;i++){var k=h.indexOf(names[i]);if(k>-1)return k}return -1}
+$("dsfile").onchange=function(){var f=this.files[0];if(!f)return;$("dsstat").textContent="Reading "+f.name+"... large files can take a few seconds.";
+ var rd=new FileReader();rd.onload=function(){try{
+  var rows=parseCSV(rd.result),h=rows[0].map(function(x){return x.trim().toLowerCase()});
+  var ix={n:pick(h,["name","product_name","brand_name","medicine name"]),c:pick(h,["salt_composition","composition","short_composition1"]),c2:pick(h,["short_composition2"]),m:pick(h,["manufacturer_name","product_manufactured","manufacturer"]),p:pick(h,["price(₹)","product_price","price_inr"]),u:pick(h,["uses","medicine_desc"]),s:pick(h,["side_effects"])};
+  if(ix.n<0)throw new Error("no name column");
+  var list=[],by={};
+  for(var i=1;i<rows.length;i++){var r=rows[i],g=function(k){return k>-1&&r[k]?r[k].trim():""};
+   var comp=(g(ix.c)+(g(ix.c2)?" + "+g(ix.c2):"")).trim();
+   var o={n:g(ix.n),c:comp,m:g(ix.m),p:g(ix.p),u:g(ix.u),s:g(ix.s)};
+   if(!o.n)continue;o.k=(o.n+" "+o.c).toLowerCase();o.l=o.n.toLowerCase();list.push(o);
+   if(comp){var key=comp.toLowerCase();(by[key]=by[key]||[]).push(o)}}
+  DS={list:list,by:by};$("dsstat").textContent="Loaded "+list.length.toLocaleString()+" medicines from "+f.name+". Search above.";search();
+ }catch(e){$("dsstat").textContent="Could not read this file. Use a CSV that has a medicine name column."}};
+ rd.readAsText(f)};
+function dsSearch(q,out){var hits=[],i=0,L=DS.list;
+ for(;i<L.length&&hits.length<20;i++){if(L[i].k.indexOf(q)>-1)hits.push(L[i])}
+ if(!hits.length){out.innerHTML='<p class="empty">No match in the loaded database.</p>';return}
+ out.innerHTML=hits.map(function(m){
+  var same=(DS.by[m.c.toLowerCase()]||[]).filter(function(x){return x.n!==m.n}).slice(0,8);
+  var alt=same.length?'<div class="brands">'+same.map(function(x){return '<span>'+esc(x.n)+(x.p?' · ₹'+esc(x.p):'')+'</span>'}).join("")+'</div>':'<p class="warn">No same-composition alternatives found.</p>';
+  return '<div class="panel"><p class="salt">'+esc(m.n)+'</p><p class="warn">'+esc(m.c||"Composition not listed")+(m.m?' · '+esc(m.m):'')+(m.p?' · ₹'+esc(m.p):'')+'</p><p class="warn"><b>Same composition (prices may be outdated):</b></p>'+alt+(m.u?'<p><b>About:</b> '+esc(m.u.slice(0,300))+'</p>':'')+(m.s?'<p class="warn"><b>Side effects:</b> '+esc(m.s.slice(0,300))+'</p>':'')+'</div>'}).join("")+(hits.length==20?'<p class="warn">Showing the first 20 matches. Type more to narrow down.</p>':'')}
+
+document.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){document.querySelector('nav button[data-tab="'+b.dataset.go+'"]').click();window.scrollTo({top:0,behavior:"smooth"})}});
+(function(){var r=document.documentElement,t="dark";try{t=localStorage.getItem("ds_theme")||"dark"}catch(e){}
+r.setAttribute("data-theme",t);
+$("theme").onclick=function(){t=t==="dark"?"light":"dark";r.setAttribute("data-theme",t);try{localStorage.setItem("ds_theme",t)}catch(e){}}})();
+if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
